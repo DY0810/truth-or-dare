@@ -158,6 +158,23 @@
       .result.tagged .tape {
         display: block;
       }
+      .result .card-arch {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: none;
+        border: none;
+        background: none;
+        cursor: pointer;
+        padding: 6px;
+        color: var(--ink);
+      }
+      .result.tagged .card-arch {
+        display: grid;
+      }
+      .result.tagged {
+        padding-inline: 44px;
+      }
       .result.idle #resultText {
         font-family: var(--display);
         font-size: 14px;
@@ -507,7 +524,10 @@
 
       <div class="result idle" id="result">
         <span class="tape" id="resultTag"></span
-        ><span id="resultText">Click Go! to start</span>
+        ><span id="resultText">Click Go! to start</span
+        ><button class="card-arch" id="resultArch" title="Archive" aria-label="Archive">
+          <svg class="ic"><use href="#ico-inbox"/></svg>
+        </button>
       </div>
 
       <div class="wheelbox">
@@ -1066,6 +1086,7 @@
           spinning = false;
           txt.textContent = list[winnerIndex(rot, list.length)].text;
           document.getElementById("resultTag").textContent = cat;
+          document.getElementById("resultArch").dataset.arch = pick.id;
           res.classList.add("tagged");
           res.classList.remove("idle");
         }, 4600);
@@ -1212,6 +1233,12 @@
         const id = b.dataset.arch || b.dataset.rest;
         if (id) {
           find(id).archived = !!b.dataset.arch;
+          if (b.id === "resultArch") {
+            const res = document.getElementById("result");
+            res.classList.remove("tagged");
+            res.classList.add("idle");
+            document.getElementById("resultText").textContent = IDLE;
+          }
           save();
           drawOrg();
           render();
