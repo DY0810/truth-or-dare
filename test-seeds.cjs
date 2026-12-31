@@ -102,4 +102,21 @@ store.set(key, JSON.stringify(previous));
 store.set(versionKey, "2");
 assert.deepEqual(boot({...storage, setItem() { throw new Error("Storage full"); }}), upgraded);
 assert.equal(store.get(versionKey), "2", "failed writes do not mark the migration complete");
+// The shared deck can be written by anyone with the link, so rows are checked before they reach the page.
+const clean = rows => JSON.parse(runInNewContext(
+  loading + "\nJSON.stringify(cleanRows(" + JSON.stringify(rows) + "))", {localStorage: storage}
+));
+const good = [{id:"s1", cat:"truth", text:"<b>Fine</b>, escaped when drawn", archived:false},
+  {id:"u1766900000000-0", cat:"dare", text:"Mine", archived:true}];
+assert.deepEqual(clean([...good,
+  {id:'x"><img src=x>', cat:"truth", text:"bad id", archived:false},
+  {id:"u2", cat:'truth"><b>', text:"bad category", archived:false},
+  {id:"u3", cat:"dare", text:null, archived:false},
+  null
+]), good, "rows with unexpected ids, categories or text are dropped");
+assert.deepEqual(clean(fresh), fresh, "every built-in question passes the check");
+store.set(key, JSON.stringify([...good, {id:'x"><img src=x>', cat:"truth", text:"bad id", archived:false}]));
+store.set(versionKey, "4");
+assert.deepEqual(boot(), good, "a bad row saved earlier is dropped at startup");
+
 console.log("Seed checks passed: approved truths, unchanged dares, migration, persistence, storage fallback.");
