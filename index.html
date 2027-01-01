@@ -894,6 +894,17 @@
             }),
           );
       }
+      // Anyone with the link can write to the shared deck, and ids and categories go into the
+      // page's HTML, so drop rows that don't look like ours. Text is escaped when drawn.
+      function cleanRows(rows) {
+        return rows.filter(
+          (r) =>
+            r &&
+            /^[\w-]+$/.test(r.id) &&
+            (r.cat === "truth" || r.cat === "dare") &&
+            typeof r.text === "string",
+        );
+      }
       function load() {
         let raw,
           version = 0;
@@ -902,8 +913,8 @@
           version = Number(localStorage.getItem(SEED_VERSION_KEY)) || 0;
         } catch (e) {}
         const fresh = !Array.isArray(raw);
-        if (fresh) raw = seedItems();
-        else if (version < SEED_VERSION) {
+        raw = fresh ? seedItems() : cleanRows(raw);
+        if (!fresh && version < SEED_VERSION) {
           // Apply only unseen batches, so deleted prompts from older batches stay deleted.
           const additions = BATCHES.filter((b) => version < b.version).flatMap(
             (b) => b.items,
@@ -1293,7 +1304,7 @@
             "GET",
             "?select=id,cat,text,archived&order=pos",
           );
-          const rows = await res.json();
+          const rows = cleanRows(await res.json());
           let first = false;
           try {
             first = !localStorage.getItem(SYNCED_KEY);
